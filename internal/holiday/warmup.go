@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"time"
 )
 
@@ -42,10 +43,16 @@ func scheduleWarmup(now time.Time, start func()) {
 	}
 }
 
+var attemptMu sync.Mutex // AIX record locks distinguish processes, not goroutines.
+
 // The stable file is locked only while claiming a retry slot, not during the
 // network request. A failed start or a killed worker still leaves a cooldown;
 // the OS releases the lock when the file handle closes or the process exits.
 func claimAttempt(path string, now time.Time) bool {
+	if !attemptMu.TryLock() {
+		return false
+	}
+	defer attemptMu.Unlock()
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return false

@@ -386,7 +386,7 @@ func writeCache(r holidayResponse) error {
 	if err := errors.Join(writeErr, f.Close()); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	return replaceCache(f.Name(), path)
 }
 
 func cachePath() (string, error) {
