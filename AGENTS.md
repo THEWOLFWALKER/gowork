@@ -228,8 +228,7 @@ macOS `~/Library/Caches/gowork`、Linux/WSL `~/.cache/gowork`）。
 - `clone.IsURL` 与 git 的识别范围对齐：`http/https/ssh/git/ftp/ftps`、`git+ssh://`、
   `ssh+git://`、`file://`，以及 `[user@]host:path` 的 scp 形式；单字母主机
   （`C:\x`、`C:/x`）按盘符处理，不算地址；裸域名不算地址。
-- `clone.repoName`：URL 只从原始路径段推断（保留 Unicode 与百分号拼写，不取主机或
-  query/fragment）；scp 用第一个冒号分隔，保持远端路径的字面含义；去掉结尾 `/` 与 `.git`。
+- `clone.repoName` 保留原始路径里的 Unicode 和百分号拼写，去掉结尾 `/` 与 `.git`。HTTP(S) 和 FTP(S) 忽略查询串与片段；`file://`、`git://` 和 SSH 系地址按 Git 路径取名。scp 的分隔冒号在主机之后，方括号内的 IPv6 冒号属于主机。
 - `clone.validRepoName` 拒绝空、`.`、`..` 与 `/\:*?"<>|`，避免写出工作区。
 - 目标目录已存在则直接进入（幂等），不提示、不重复克隆。
 - 需要克隆时先清屏，打印地址与目标（`Renderer.CloneNotice`），再 `git clone` 直连
@@ -353,7 +352,8 @@ macOS `~/Library/Caches/gowork`、Linux/WSL `~/.cache/gowork`）。
   写入的 hook 分别是 `init zsh` / `init sh` / `init fish`。zsh 用 `init zsh` 才有补全。
   识别不了就只打印手动步骤。写入的配置命令以 `# >>> gowork installer >>>` 标记；已有标记时
   不重复追加配置块；换安装目录会更新最后一个管理块的 PATH，即使 hook 无需升级。
-  缺少管理 PATH 且新目录不在 `$PATH` / rc 中时，才补 PATH；写入前 `mkdir -p` 父目录。
+  缺少管理 PATH 时，检查 `$PATH` 目录项和 rc 中独立的 PATH 命令；注释和相似目录名不算命中。
+  fish 用 `fish_add_path --path --move` 把安装目录移到最前。标记不成对时保留原文件，不参与改写或去重。
   配置命令里的 hook 与当前 shell 不匹配时（如 zsh 里还是 `init sh`），会询问是否换成匹配
   的形式（默认换，从 `/dev/tty` 读输入；打不开终端按默认换）。替换只发生在这些配置命令内，
   文件其它内容不动。
